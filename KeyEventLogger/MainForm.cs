@@ -18,6 +18,7 @@ public partial class MainForm : Form
         ApplyTheme();
 
         _recorder.RecordingStateChanged += (_, _) => UpdateUi();
+        _recorder.EntryAdded += Recorder_EntryAdded;
 
         UpdateUi();
     }
@@ -48,6 +49,52 @@ public partial class MainForm : Form
         lblColTime.Left = logListBox.ScaleColumn(LogListBox.TimeColumnX);
         lblColEvent.Left = logListBox.ScaleColumn(LogListBox.EventColumnX);
         lblColKey.Left = logListBox.ScaleColumn(LogListBox.KeyColumnX);
+    }
+
+    // ---------- Klavye olayları ----------
+    // KeyPreview = true olduğundan, odaktaki kontrol ne olursa olsun tuş olayları önce forma gelir.
+    // Olaylar yalnızca bu pencere etkinken oluşur; başka uygulamaların tuşları görülmez.
+
+    private void MainForm_KeyDown(object? sender, KeyEventArgs e)
+    {
+        try
+        {
+            if (_recorder.RecordKeyDown(e.KeyData) == null)
+                return;
+
+            // Kayıt sırasında tuşun listede gezinme yapmasını engelle (Alt+F4 gibi
+            // sistem kısayolları çalışmaya devam etsin diye Alt kombinasyonları bırakılır)
+            if (!e.Alt)
+                e.SuppressKeyPress = true;
+        }
+        catch (Exception ex)
+        {
+            ShowError("Tuş olayı kaydedilirken bir hata oluştu.", ex);
+        }
+    }
+
+    private void MainForm_KeyUp(object? sender, KeyEventArgs e)
+    {
+        try
+        {
+            _recorder.RecordKeyUp(e.KeyData);
+        }
+        catch (Exception ex)
+        {
+            ShowError("Tuş olayı kaydedilirken bir hata oluştu.", ex);
+        }
+    }
+
+    // Yeni kayıt listeye eklenir ve liste en alta kaydırılır
+    private void Recorder_EntryAdded(object? sender, Models.KeyEventEntry entry)
+    {
+        logListBox.Items.Add(entry);
+        logListBox.ScrollToEnd();
+        lblLogCount.Text = $"{_recorder.Entries.Count} kayıt";
+
+        // İlk kayıtla birlikte Temizle/Kaydet butonları aktif olur
+        if (_recorder.Entries.Count == 1)
+            UpdateUi();
     }
 
     // ---------- Buton olayları ----------
@@ -83,6 +130,14 @@ public partial class MainForm : Form
     }
 
     private void SetStatus(string message) => lblStatus.Text = message;
+
+    /// <summary>Hatayı kullanıcıya anlaşılır bir mesajla gösterir; uygulama çalışmaya devam eder.</summary>
+    private void ShowError(string message, Exception ex)
+    {
+        SetStatus("Hata: " + message);
+        MessageBox.Show(this, $"{message}\n\nAyrıntı: {ex.Message}", AppTitle,
+            MessageBoxButtons.OK, MessageBoxIcon.Error);
+    }
 
     /// <summary>Koyu tema renk ve yazı tiplerini kontrollere uygular.</summary>
     private void ApplyTheme()

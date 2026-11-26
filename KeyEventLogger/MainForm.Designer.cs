@@ -379,6 +379,8 @@ partial class MainForm
         Name = "MainForm";
         StartPosition = FormStartPosition.CenterScreen;
         Text = "Key Event Logger";
+        KeyDown += MainForm_KeyDown;
+        KeyUp += MainForm_KeyUp;
         headerPanel.ResumeLayout(false);
         headerPanel.PerformLayout();
         toolbarPanel.ResumeLayout(false);
