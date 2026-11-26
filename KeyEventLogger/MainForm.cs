@@ -13,6 +13,9 @@ public partial class MainForm : Form
     private readonly KeyEventRecorder _recorder = new();
     private readonly LogFileService _fileService = new();
 
+    // Pencere etkin (odakta) mı? Etkin değilken hiçbir tuş kaydedilmez.
+    private bool _windowActive = true;
+
     public MainForm()
     {
         InitializeComponent();
@@ -45,6 +48,29 @@ public partial class MainForm : Form
         AlignColumnHeaders();
     }
 
+    // ---------- Odak yönetimi ----------
+
+    protected override void OnActivated(EventArgs e)
+    {
+        base.OnActivated(e);
+        _windowActive = true;
+        UpdateUi();
+        if (_recorder.IsRecording)
+            SetStatus("Pencere odakta: tuş olayları kaydediliyor.");
+    }
+
+    protected override void OnDeactivate(EventArgs e)
+    {
+        base.OnDeactivate(e);
+        _windowActive = false;
+
+        // Odak gidince bırakılma (KeyUp) olayları gelmez; basılı tuş listesi sıfırlanır
+        _recorder.ResetPressedKeys();
+        UpdateUi();
+        if (_recorder.IsRecording)
+            SetStatus("Pencere odakta değil: başka pencerelerdeki tuşlar yakalanmaz.");
+    }
+
     // Sütun başlıkları, listedeki çizim konumlarıyla (DPI ölçekli) hizalanır
     private void AlignColumnHeaders()
     {
@@ -61,7 +87,8 @@ public partial class MainForm : Form
     {
         try
         {
-            if (_recorder.RecordKeyDown(e.KeyData) == null)
+            // Güvenlik sınırı: yalnızca kendi penceremiz etkinken kayıt yapılır
+            if (!_windowActive || _recorder.RecordKeyDown(e.KeyData) == null)
                 return;
 
             // Kayıt sırasında tuşun listede gezinme yapmasını engelle (Alt+F4 gibi
@@ -79,7 +106,13 @@ public partial class MainForm : Form
     {
         try
         {
-            _recorder.RecordKeyUp(e.KeyData);
+            if (!_windowActive || _recorder.RecordKeyUp(e.KeyData) == null)
+                return;
+
+            // Alt veya F10 bırakılınca Windows pencere menüsünü etkinleştirir ve
+            // sonraki tuşlar menüye gider; kayıt sırasında bu engellenir
+            if (e.KeyCode is Keys.Menu or Keys.F10)
+                e.Handled = true;
         }
         catch (Exception ex)
         {
@@ -205,7 +238,9 @@ public partial class MainForm : Form
         btnClear.Enabled = hasEntries;
         btnSave.Enabled = hasEntries;
 
-        statusIndicator.State = recording ? RecordingIndicatorState.On : RecordingIndicatorState.Off;
+        statusIndicator.State = !recording
+            ? RecordingIndicatorState.Off
+            : _windowActive ? RecordingIndicatorState.On : RecordingIndicatorState.Waiting;
         Text = $"{AppTitle} — {statusIndicator.StateText}";
     }
 
