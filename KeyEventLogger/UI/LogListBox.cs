@@ -18,12 +18,24 @@ public class LogListBox : ListBox
     {
         Font = DarkTheme.MonoFont;
         DrawMode = DrawMode.OwnerDrawFixed;
-        ItemHeight = 24;
         BorderStyle = BorderStyle.None;
         IntegralHeight = false;
         BackColor = DarkTheme.Surface;
         ForeColor = DarkTheme.Text;
+        UpdateItemHeight();
     }
+
+    /// <summary>Mantıksal sütun konumunu ekran ölçeğine (DPI) göre piksele çevirir.</summary>
+    public int ScaleColumn(int logicalX) => LogicalToDeviceUnits(logicalX);
+
+    protected override void OnFontChanged(EventArgs e)
+    {
+        base.OnFontChanged(e);
+        UpdateItemHeight();
+    }
+
+    // Satır yüksekliği yazı tipine göre belirlenir; böylece yüksek DPI'da da sığar
+    private void UpdateItemHeight() => ItemHeight = Font.Height + 8;
 
     /// <summary>
     /// Tab ve ok tuşları normalde gezinme için kullanılır; burada hepsi
@@ -67,12 +79,17 @@ public class LogListBox : ListBox
             ? DarkTheme.KeyUpColor
             : entry.IsRepeat ? DarkTheme.RepeatColor : DarkTheme.KeyDownColor;
 
+        int timeX = ScaleColumn(TimeColumnX);
+        int eventX = ScaleColumn(EventColumnX);
+        int keyX = ScaleColumn(KeyColumnX);
+        int dashWidth = ScaleColumn(20);
+
         // saat – olay – tuş
-        DrawCell(g, entry.TimeText, Font, DarkTheme.TextMuted, b, TimeColumnX, EventColumnX - 22, flags);
-        DrawCell(g, "–", Font, DarkTheme.TextDisabled, b, EventColumnX - 20, EventColumnX, flags);
-        DrawCell(g, entry.EventName, Font, eventColor, b, EventColumnX, KeyColumnX - 22, flags);
-        DrawCell(g, "–", Font, DarkTheme.TextDisabled, b, KeyColumnX - 20, KeyColumnX, flags);
-        DrawCell(g, entry.KeyName, DarkTheme.MonoBoldFont, DarkTheme.Text, b, KeyColumnX, b.Right - 8, flags);
+        DrawCell(g, entry.TimeText, Font, DarkTheme.TextMuted, b, timeX, eventX - dashWidth, flags);
+        DrawCell(g, "–", Font, DarkTheme.TextDisabled, b, eventX - dashWidth, eventX, flags);
+        DrawCell(g, entry.EventName, Font, eventColor, b, eventX, keyX - dashWidth, flags);
+        DrawCell(g, "–", Font, DarkTheme.TextDisabled, b, keyX - dashWidth, keyX, flags);
+        DrawCell(g, entry.KeyName, DarkTheme.MonoBoldFont, DarkTheme.Text, b, keyX, b.Width - 8, flags);
     }
 
     private static void DrawCell(Graphics g, string text, Font font, Color color, Rectangle row,

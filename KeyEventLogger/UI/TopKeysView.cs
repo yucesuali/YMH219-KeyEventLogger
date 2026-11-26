@@ -46,37 +46,44 @@ public class TopKeysView : Control
         if (_stats.Count == 0)
         {
             TextRenderer.DrawText(g, "Henüz tuş basılmadı.", Font,
-                new Rectangle(0, 0, Width, RowHeight), DarkTheme.TextMuted, flags);
+                new Rectangle(0, 0, Width, LogicalToDeviceUnits(RowHeight)), DarkTheme.TextMuted, flags);
             return;
         }
 
+        // Ölçüler ekran ölçeğine (DPI) göre piksele çevrilir
+        int rowHeight = LogicalToDeviceUnits(RowHeight);
+        int rankWidth = LogicalToDeviceUnits(RankWidth);
+        int nameWidth = LogicalToDeviceUnits(NameWidth);
+        int countWidth = LogicalToDeviceUnits(CountWidth);
+        float barHeight = LogicalToDeviceUnits(10);
+
         int max = Math.Max(1, _stats.Max(s => s.Count));
-        int barLeft = RankWidth + NameWidth;
-        int barMaxWidth = Math.Max(10, Width - barLeft - CountWidth - 6);
+        int barLeft = rankWidth + nameWidth;
+        int barMaxWidth = Math.Max(10, Width - barLeft - countWidth - 6);
 
         for (int i = 0; i < _stats.Count; i++)
         {
             KeyStat stat = _stats[i];
-            int y = i * RowHeight;
+            int y = i * rowHeight;
 
-            TextRenderer.DrawText(g, $"{i + 1}.", Font, new Rectangle(0, y, RankWidth, RowHeight), DarkTheme.TextMuted, flags);
-            TextRenderer.DrawText(g, stat.KeyName, DarkTheme.SectionFont, new Rectangle(RankWidth, y, NameWidth - 6, RowHeight), ForeColor, flags);
+            TextRenderer.DrawText(g, $"{i + 1}.", Font, new Rectangle(0, y, rankWidth, rowHeight), DarkTheme.TextMuted, flags);
+            TextRenderer.DrawText(g, stat.KeyName, DarkTheme.SectionFont, new Rectangle(rankWidth, y, nameWidth - 6, rowHeight), ForeColor, flags);
 
             // Arka plan çubuğu ve sayıyla orantılı dolu çubuk
-            var track = new RectangleF(barLeft, y + RowHeight / 2f - 5, barMaxWidth, 10);
-            float fillWidth = Math.Max(10, barMaxWidth * stat.Count / (float)max);
+            var track = new RectangleF(barLeft, y + (rowHeight - barHeight) / 2f, barMaxWidth, barHeight);
+            float fillWidth = Math.Max(barHeight, barMaxWidth * stat.Count / (float)max);
             var bar = new RectangleF(track.X, track.Y, fillWidth, track.Height);
 
-            using (GraphicsPath trackPath = DarkButton.CreateRoundedRectangle(track, 5))
+            using (GraphicsPath trackPath = DarkButton.CreateRoundedRectangle(track, barHeight / 2f))
             using (var trackBrush = new SolidBrush(DarkTheme.Border))
                 g.FillPath(trackBrush, trackPath);
 
-            using (GraphicsPath barPath = DarkButton.CreateRoundedRectangle(bar, 5))
+            using (GraphicsPath barPath = DarkButton.CreateRoundedRectangle(bar, barHeight / 2f))
             using (var barBrush = new SolidBrush(i == 0 ? DarkTheme.KeyDownColor : DarkTheme.BarColor))
                 g.FillPath(barBrush, barPath);
 
             TextRenderer.DrawText(g, stat.Count.ToString(), Font,
-                new Rectangle(Width - CountWidth, y, CountWidth, RowHeight), ForeColor,
+                new Rectangle(Width - countWidth, y, countWidth, rowHeight), ForeColor,
                 flags | TextFormatFlags.Right);
         }
     }

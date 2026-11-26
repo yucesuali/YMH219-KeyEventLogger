@@ -98,16 +98,18 @@ public class StatusIndicator : Control
         }
 
         // Durum noktası (kayıt açıkken yanıp söner)
-        const int dot = 14;
-        int dotX = 16;
+        int dot = LogicalToDeviceUnits(14);
+        int halo = LogicalToDeviceUnits(4);
+        int dotX = LogicalToDeviceUnits(16);
         int dotY = (Height - dot) / 2;
         Color dotColor = _pulseBright ? color : Blend(color, background, 0.35f);
-        using (var halo = new SolidBrush(Color.FromArgb(60, color)))
-            g.FillEllipse(halo, dotX - 4, dotY - 4, dot + 8, dot + 8);
+        using (var haloBrush = new SolidBrush(Color.FromArgb(60, color)))
+            g.FillEllipse(haloBrush, dotX - halo, dotY - halo, dot + 2 * halo, dot + 2 * halo);
         using (var dotBrush = new SolidBrush(dotColor))
             g.FillEllipse(dotBrush, dotX, dotY, dot, dot);
 
-        var textRect = new Rectangle(dotX + dot + 12, 0, Width - (dotX + dot + 12) - 10, Height);
+        int textLeft = dotX + dot + LogicalToDeviceUnits(12);
+        var textRect = new Rectangle(textLeft, 0, Width - textLeft - 10, Height);
         TextRenderer.DrawText(g, StateText, Font, textRect, ControlPaint.Light(color, 0.6f),
             TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
     }
