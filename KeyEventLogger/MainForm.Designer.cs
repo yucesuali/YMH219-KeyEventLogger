@@ -125,6 +125,7 @@ partial class MainForm
         btnSave.Size = new Size(134, 40);
         btnSave.TabIndex = 3;
         btnSave.Text = "Kaydet (.txt)";
+        btnSave.Click += BtnSave_Click;
         //
         // btnClear
         //
@@ -133,6 +134,7 @@ partial class MainForm
         btnClear.Size = new Size(130, 40);
         btnClear.TabIndex = 2;
         btnClear.Text = "Temizle";
+        btnClear.Click += BtnClear_Click;
         //
         // btnStop
         //

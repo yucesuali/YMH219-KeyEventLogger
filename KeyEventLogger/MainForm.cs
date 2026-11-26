@@ -11,6 +11,7 @@ public partial class MainForm : Form
     private const string AppTitle = "Key Event Logger";
 
     private readonly KeyEventRecorder _recorder = new();
+    private readonly LogFileService _fileService = new();
 
     public MainForm()
     {
@@ -19,6 +20,7 @@ public partial class MainForm : Form
 
         _recorder.RecordingStateChanged += (_, _) => UpdateUi();
         _recorder.EntryAdded += Recorder_EntryAdded;
+        _recorder.Cleared += Recorder_Cleared;
 
         UpdateUi();
     }
@@ -97,6 +99,13 @@ public partial class MainForm : Form
             UpdateUi();
     }
 
+    private void Recorder_Cleared(object? sender, EventArgs e)
+    {
+        logListBox.Items.Clear();
+        lblLogCount.Text = "0 kayıt";
+        UpdateUi();
+    }
+
     // ---------- Buton olayları ----------
 
     private void BtnStart_Click(object? sender, EventArgs e)
@@ -110,6 +119,75 @@ public partial class MainForm : Form
     {
         _recorder.Stop();
         SetStatus("Kayıt durduruldu.");
+    }
+
+    private void BtnClear_Click(object? sender, EventArgs e)
+    {
+        if (_recorder.Entries.Count == 0)
+            return;
+
+        DialogResult answer = MessageBox.Show(this,
+            $"Ekrandaki {_recorder.Entries.Count} kayıt ve istatistikler silinecek. Devam edilsin mi?",
+            AppTitle, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+
+        if (answer != DialogResult.Yes)
+            return;
+
+        _recorder.Clear();
+        SetStatus("Kayıtlar temizlendi.");
+        logListBox.Focus();
+    }
+
+    private void BtnSave_Click(object? sender, EventArgs e)
+    {
+        if (_recorder.Entries.Count == 0)
+        {
+            SetStatus("Kaydedilecek kayıt yok.");
+            return;
+        }
+
+        using var dialog = new SaveFileDialog
+        {
+            Title = "Kayıtları metin dosyasına kaydet",
+            Filter = "Metin dosyası (*.txt)|*.txt",
+            DefaultExt = "txt",
+            AddExtension = true,
+            OverwritePrompt = true,
+            FileName = LogFileService.CreateDefaultFileName(),
+            InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)
+        };
+
+        if (dialog.ShowDialog(this) != DialogResult.OK)
+        {
+            SetStatus("Kaydetme iptal edildi.");
+            return;
+        }
+
+        try
+        {
+            int count = _fileService.Save(dialog.FileName, _recorder.Entries, _recorder.Statistics);
+            SetStatus($"{count} kayıt \"{Path.GetFileName(dialog.FileName)}\" dosyasına kaydedildi.");
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            ShowError("Seçilen konuma yazma izniniz yok. Lütfen başka bir klasör seçin.", ex);
+        }
+        catch (DirectoryNotFoundException ex)
+        {
+            ShowError("Seçilen klasör bulunamadı.", ex);
+        }
+        catch (IOException ex)
+        {
+            ShowError("Dosya yazılamadı. Dosya başka bir programda açık olabilir.", ex);
+        }
+        catch (Exception ex)
+        {
+            ShowError("Kayıtlar dosyaya kaydedilemedi.", ex);
+        }
+        finally
+        {
+            logListBox.Focus();
+        }
     }
 
     // ---------- Arayüz güncelleme ----------
