@@ -93,6 +93,7 @@ public partial class MainForm : Form
         logListBox.Items.Add(entry);
         logListBox.ScrollToEnd();
         lblLogCount.Text = $"{_recorder.Entries.Count} kayıt";
+        RefreshStatistics();
 
         // İlk kayıtla birlikte Temizle/Kaydet butonları aktif olur
         if (_recorder.Entries.Count == 1)
@@ -103,6 +104,7 @@ public partial class MainForm : Form
     {
         logListBox.Items.Clear();
         lblLogCount.Text = "0 kayıt";
+        RefreshStatistics();
         UpdateUi();
     }
 
@@ -205,6 +207,15 @@ public partial class MainForm : Form
 
         statusIndicator.State = recording ? RecordingIndicatorState.On : RecordingIndicatorState.Off;
         Text = $"{AppTitle} — {statusIndicator.StateText}";
+    }
+
+    /// <summary>Toplam tuş sayısını ve en sık 5 tuşu panele yansıtır.</summary>
+    private void RefreshStatistics()
+    {
+        KeyStatistics stats = _recorder.Statistics;
+        lblTotalKeys.Text = stats.TotalKeyPresses.ToString();
+        lblTotalEvents.Text = $"Toplam olay: {_recorder.Entries.Count}  ·  Farklı tuş: {stats.DistinctKeyCount}";
+        topKeysView.SetData(stats.GetTopKeys(5));
     }
 
     private void SetStatus(string message) => lblStatus.Text = message;
